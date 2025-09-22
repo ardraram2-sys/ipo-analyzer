@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPO Crystal Ball - AI Investment Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            padding: 40px;
+        }
+        
+        .ipo-selector {
+            margin-bottom: 30px;
+        }
+        
+        .ipo-selector h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .ipo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .ipo-card {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .ipo-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+        
+        .ipo-card.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+        
+        .ipo-card h3 {
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+        
+        .ipo-card .price {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+        
+        .analyze-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block;
+            margin: 30px auto;
+        }
+        
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .results {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+        
+        .results.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .ai-rating {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .rating-excellent { color: #27ae60; }
+        .rating-good { color: #2ecc71; }
+        .rating-average { color: #f39c12; }
+        .rating-poor { color: #e74c3c; }
+        .rating-disaster { color: #c0392b; }
+        
+        .recommendation {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin: 10px 0;
+        }
+        
+        .rec-buy { background: #d5f4e6; color: #27ae60; }
+        .rec-hold { background: #fef9e7; color: #f39c12; }
+        .rec-avoid { background: #fadbd8; color: #e74c3c; }
+        
+        .insights {
+            margin-top: 20px;
+        }
+        
+        .insights h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .insight-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .performance-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid #667eea;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔮 IPO Crystal Ball</h1>
+            <p>AI-Powered Investment Analysis Tool</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="ipo-selector">
+                <h2>Select an IPO to Analyze</h2>
+                <div class="ipo-grid">
+                    <div class="ipo-card" data-ipo="zomato">
+                        <h3>Zomato</h3>
+                        <div class="price">₹76 → ₹337.65</div>
+                        <div class="performance">+344%</div>
+                    </div>
+                    <div class="ipo-card" data-ipo="paytm">
+                        <h3>PayTM</h3>
+                        <div class="price">₹2,150 → ₹1,173</div>
+                        <div class="performance">-45%</div>
+                    </div>
+                    <div class="ipo-card" data-ipo="nykaa">
+                        <h3>Nykaa</h3>
+                        <div class="price">₹1,125 → ₹244.15</div>
+                        <div class="performance">-78%</div>
+                    </div>
+                    <div class="ipo-card" data-ipo="tega">
+                        <h3>Tega Industries</h3>
+                        <div class="price">₹453 → ₹2,024.90</div>
+                        <div class="performance">+347%</div>
+                    </div>
+                    <div class="ipo-card" data-ipo="policybazaar">
+                        <h3>PolicyBazaar</h3>
+                        <div class="price">₹980 → ₹1,809.20</div>
+                        <div class="performance">+85%</div>
+                    </div>
+                    <div class="ipo-card" data-ipo="lodha">
+                        <h3>Lodha Group</h3>
+                        <div class="price">₹486 → ₹1,217.20</div>
+                        <div class="performance">+150%</div>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="analyze-btn" id="analyzeBtn" disabled>
+                🤖 Analyze with AI
+            </button>
+            
+            <div class="results" id="results">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>AI is analyzing the IPO... Please wait</p>
+                </div>
+                
+                <div id="analysis-results" style="display: none;">
+                    <div class="result-header">
+                        <h2 id="company-name">Company Analysis</h2>
+                        <div class="ai-rating" id="ai-rating">8/10</div>
+                        <div class="recommendation" id="recommendation">BUY</div>
+                    </div>
+                    
+                    <div class="performance-stats">
+                        <div class="stat-box">
+                            <div class="stat-value" id="performance-value">+344%</div>
+                            <div class="stat-label">Performance</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="issue-price">₹76</div>
+                            <div class="stat-label">Issue Price</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="current-price">₹337</div>
+                            <div class="stat-label">Current Price</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="risk-level">Medium</div>
+                            <div class="stat-label">Risk Level</div>
+                        </div>
+                    </div>
+                    
+                    <div class="insights">
+                        <h3>🧠 AI Insights</h3>
+                        <div id="insights-list">
+                            <!-- AI insights will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ipoData = {
+            zomato: {
+                name: "Zomato",
+                issuePrice: 76,
+                currentPrice: 337.65,
+                performance: 344.28,
+                rating: 9,
+                recommendation: "STRONG BUY",
+                riskLevel: "Medium",
+                insights: [
+                    "Market leader in food delivery with 50%+ market share",
+                    "Successfully achieved EBITDA positive status in Q2 2023",
+                    "Strong brand recognition and customer loyalty in metro cities",
+                    "Diversification into grocery delivery and dining-out services",
+                    "Benefited from post-COVID shift to online food ordering"
+                ]
+            },
+            paytm: {
+                name: "PayTM (One97 Communications)",
+                issuePrice: 2150,
+                currentPrice: 1173,
+                performance: -45.44,
+                rating: 3,
+                recommendation: "AVOID",
+                riskLevel: "High",
+                insights: [
+                    "Heavy competition from Google Pay and PhonePe in UPI space",
+                    "Regulatory challenges affecting lending and financial services",
+                    "High cash burn rate with unclear path to profitability",
+                    "Declining market share in core payments business",
+                    "Complex business model with multiple loss-making verticals"
+                ]
+            },
+            nykaa: {
+                name: "Nykaa (FSN E-Commerce)",
+                issuePrice: 1125,
+                currentPrice: 244.15,
+                performance: -78.30,
+                rating: 2,
+                recommendation: "AVOID",
+                riskLevel: "High",
+                insights: [
+                    "Increased competition from Amazon, Flipkart in beauty segment",
+                    "Rising customer acquisition costs impacting margins",
+                    "Inventory management challenges in fashion vertical",
+                    "Economic slowdown affecting discretionary spending",
+                    "Overvaluation at IPO time relative to growth prospects"
+                ]
+            },
+            tega: {
+                name: "Tega Industries",
+                issuePrice: 453,
+                currentPrice: 2024.90,
+                performance: 347.00,
+                rating: 10,
+                recommendation: "STRONG BUY",
+                riskLevel: "Low",
+                insights: [
+                    "Leading player in specialized industrial consumables",
+                    "Benefits from India's mining and infrastructure capex cycle",
+                    "Strong moat due to technical expertise and client relationships",
+                    "Consistent profitable growth with healthy margins",
+                    "Hidden gem with limited analyst coverage at IPO"
+                ]
+            },
+            policybazaar: {
+                name: "PB Fintech (PolicyBazaar)",
+                issuePrice: 980,
+                currentPrice: 1809.20,
+                performance: 84.61,
+                rating: 8,
+                recommendation: "BUY",
+                riskLevel: "Medium",
+                insights: [
+                    "Market leader in online insurance aggregation",
+                    "Strong brand recall and customer trust in insurance space",
+                    "Benefiting from increasing insurance penetration in India",
+                    "Diversification into lending and other financial products",
+                    "Improving unit economics and path to profitability visible"
+                ]
+            },
+            lodha: {
+                name: "Macrotech Developers (Lodha)",
+                issuePrice: 486,
+                currentPrice: 1217.20,
+                performance: 150.45,
+                rating: 9,
+                recommendation: "STRONG BUY",
+                riskLevel: "Medium",
+                insights: [
+                    "Premium real estate developer with strong brand in Mumbai",
+                    "Benefited from real estate sector recovery post-COVID",
+                    "Focus on mid-income and affordable housing segments",
+                    "Strong project execution track record and timely delivery",
+                    "Expansion into London market showing good traction"
+                ]
+            }
+        };
+
+        let selectedIPO = null;
+
+        // IPO card selection
+        document.querySelectorAll('.ipo-card').forEach(card => {
+            card.addEventListener('click', () => {
+                // Remove previous selection
+                document.querySelectorAll('.ipo-card').forEach(c => c.classList.remove('selected'));
+                
+                // Select current card
+                card.classList.add('selected');
+                selectedIPO = card.dataset.ipo;
+                
+                // Enable analyze button
+                document.getElementById('analyzeBtn').disabled = false;
+            });
+        });
+
+        // Analyze button
+        document.getElementById('analyzeBtn').addEventListener('click', () => {
+            if (!selectedIPO) return;
+
+            // Show results section
+            document.getElementById('results').classList.add('show');
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('analysis-results').style.display = 'none';
+
+            // Simulate AI analysis delay
+            setTimeout(() => {
+                displayAnalysis(ipoData[selectedIPO]);
+            }, 3000);
+        });
+
+        function displayAnalysis(data) {
+            // Hide loading
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('analysis-results').style.display = 'block';
+
+            // Populate results
+            document.getElementById('company-name').textContent = `${data.name} Analysis`;
+            
+            const ratingElement = document.getElementById('ai-rating');
+            ratingElement.textContent = `${data.rating}/10`;
+            
+            // Set rating color
+            ratingElement.className = 'ai-rating';
+            if (data.rating >= 9) ratingElement.classList.add('rating-excellent');
+            else if (data.rating >= 7) ratingElement.classList.add('rating-good');
+            else if (data.rating >= 5) ratingElement.classList.add('rating-average');
+            else if (data.rating >= 3) ratingElement.classList.add('rating-poor');
+            else ratingElement.classList.add('rating-disaster');
+
+            const recElement = document.getElementById('recommendation');
+            recElement.textContent = data.recommendation;
+            recElement.className = 'recommendation';
+            if (data.recommendation.includes('BUY')) recElement.classList.add('rec-buy');
+            else if (data.recommendation.includes('HOLD')) recElement.classList.add('rec-hold');
+            else recElement.classList.add('rec-avoid');
+
+            // Performance stats
+            document.getElementById('performance-value').textContent = 
+                data.performance > 0 ? `+${data.performance.toFixed(1)}%` : `${data.performance.toFixed(1)}%`;
+            document.getElementById('issue-price').textContent = `₹${data.issuePrice}`;
+            document.getElementById('current-price').textContent = `₹${data.currentPrice}`;
+            document.getElementById('risk-level').textContent = data.riskLevel;
+
+            // Insights
+            const insightsList = document.getElementById('insights-list');
+            insightsList.innerHTML = '';
+            data.insights.forEach(insight => {
+                const div = document.createElement('div');
+                div.className = 'insight-item';
+                div.textContent = insight;
+                insightsList.appendChild(div);
+            });
+
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
